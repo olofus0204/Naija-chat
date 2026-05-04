@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+  <title>NaijaChat — Talk to a Random Nigerian</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --green:#00e676; --bg:#0b0b0b; --bg2:#111; --bg3:#1a1a1a;
+      --border:rgba(255,255,255,0.07); --text:#f5f5f5; --muted:#666;
+      --danger:#ff5252; --warning:#ffab40;
+    }
+    *{margin:0;padding:0;box-sizing:border-box;}
+    html,body{height:100%;background:var(--bg);color:var(--text);font-family:"DM Sans",sans-serif;overflow:hidden;}
+
+    /* ── screens ── */
+    .screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;transition:opacity .25s,transform .25s;}
+    .screen.hidden{opacity:0;pointer-events:none;transform:translateY(8px);}
+
+    /* ── landing ── */
+    #landing{flex-direction:column;text-align:center;padding:20px;}
+    #landing::before{content:"";position:fixed;top:-150px;left:50%;transform:translateX(-50%);width:500px;height:500px;background:radial-gradient(circle,rgba(0,230,118,.07) 0%,transparent 70%);pointer-events:none;}
+    .logo{font-family:"Syne",sans-serif;font-weight:800;font-size:clamp(2.4rem,8vw,3.8rem);letter-spacing:-2px;line-height:1;margin-bottom:8px;}
+    .logo span{color:var(--green);}
+    .tagline{color:var(--muted);font-size:.95rem;margin-bottom:36px;}
+    .online-pill{display:inline-flex;align-items:center;gap:6px;background:rgba(0,230,118,.08);border:1px solid rgba(0,230,118,.2);border-radius:100px;padding:6px 14px;font-size:.8rem;color:var(--green);margin-bottom:32px;}
+    .dot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:pulse 1.5s infinite;}
+    @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.8)}}
+    .btn-group{display:flex;flex-direction:column;gap:12px;width:100%;max-width:300px;margin:0 auto;}
+    .terms{margin-top:18px;font-size:.72rem;color:var(--muted);max-width:260px;}
+
+    /* ── buttons ── */
+    .btn{padding:14px 24px;border:none;border-radius:13px;font-family:"DM Sans",sans-serif;font-size:.93rem;font-weight:500;cursor:pointer;transition:all .2s;}
+    .btn-primary{background:var(--green);color:#000;}
+    .btn-primary:hover{background:#00ff88;transform:translateY(-1px);}
+    .btn-secondary{background:var(--bg3);color:var(--text);border:1px solid var(--border);}
+    .btn-secondary:hover{background:#222;}
+
+    /* ── auth card ── */
+    #authScreen{background:rgba(0,0,0,.85);backdrop-filter:blur(12px);z-index:10;padding:20px;}
+    .auth-card{background:var(--bg2);border:1px solid var(--border);border-radius:22px;padding:30px 26px;width:100%;max-width:390px;max-height:92vh;overflow-y:auto;}
+    .auth-card::-webkit-scrollbar{width:3px;}
+    .auth-card::-webkit-scrollbar-thumb{background:var(--bg3);}
+    .auth-card h2{font-family:"Syne",sans-serif;font-size:1.45rem;font-weight:700;margin-bottom:5px;}
+    .auth-card .sub{color:var(--muted);font-size:.84rem;margin-bottom:22px;}
+    .field{margin-bottom:13px;}
+    .field label{display:block;font-size:.77rem;color:var(--muted);margin-bottom:5px;font-weight:500;text-transform:uppercase;letter-spacing:.5px;}
+    .field input{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:12px 13px;color:var(--text);font-family:"DM Sans",sans-serif;font-size:.9rem;outline:none;transition:border-color .2s;}
+    .field input:focus{border-color:rgba(0,230,118,.4);}
+    .field input[type="date"]::-webkit-calendar-picker-indicator{filter:invert(1);opacity:.5;cursor:pointer;}
+    .checkbox-row{display:flex;align-items:flex-start;gap:10px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:11px 13px;}
+    .checkbox-row input[type="checkbox"]{margin-top:2px;accent-color:var(--green);width:15px;height:15px;flex-shrink:0;}
+    .checkbox-row span{font-size:.81rem;color:var(--muted);line-height:1.5;}
+    .checkbox-row span a{color:var(--green);}
+    .age-note{background:rgba(0,230,118,.05);border:1px solid rgba(0,230,118,.15);border-radius:10px;padding:9px 13px;font-size:.77rem;color:var(--green);margin-bottom:15px;line-height:1.5;}
+    .error-msg{color:var(--danger);font-size:.79rem;margin-top:9px;min-height:16px;}
+    .back-btn{background:none;border:none;color:var(--muted);font-size:.81rem;cursor:pointer;margin-bottom:18px;padding:0;display:flex;align-items:center;gap:4px;}
+    .back-btn:hover{color:var(--text);}
+    .auth-footer{margin-top:14px;text-align:center;font-size:.81rem;color:var(--muted);}
+    .auth-footer a{color:var(--green);cursor:pointer;}
+
+    /* ── chat ── */
+    #chatScreen{flex-direction:column;background:var(--bg);align-items:stretch;justify-content:flex-start;}
+    .chat-header{display:flex;align-items:center;justify-content:space-between;padding:13px 15px;border-bottom:1px solid var(--border);background:var(--bg2);flex-shrink:0;}
+    .chat-header-left{display:flex;align-items:center;gap:9px;}
+    .avatar{width:35px;height:35px;border-radius:50%;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:.95rem;border:1px solid var(--border);}
+    .hinfo strong{font-size:.88rem;font-weight:500;display:block;}
+    #statusText{font-size:.71rem;color:var(--muted);}
+    #statusText.on{color:var(--green);}
+    .hbtns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;}
+    .ibtn{background:var(--bg3);border:1px solid var(--border);color:var(--text);border-radius:9px;padding:7px 11px;font-size:.77rem;cursor:pointer;font-family:"DM Sans",sans-serif;transition:all .2s;}
+    .ibtn:hover{background:#222;}
+    .ibtn.warn:hover{background:rgba(255,171,64,.08);border-color:var(--warning);color:var(--warning);}
+    .ibtn.danger:hover{background:rgba(255,82,82,.08);border-color:var(--danger);color:var(--danger);}
+    .ibtn.sound{background:none;border:1px solid var(--border);color:var(--muted);}
+    .ibtn.sound.on{color:var(--green);border-color:rgba(0,230,118,.3);}
+
+    #messages{flex:1;overflow-y:auto;padding:15px;display:flex;flex-direction:column;gap:7px;scroll-behavior:smooth;}
+    #messages::-webkit-scrollbar{width:3px;}
+    #messages::-webkit-scrollbar-thumb{background:var(--bg3);border-radius:3px;}
+
+    .msg{max-width:74%;padding:10px 13px;border-radius:15px;font-size:.89rem;line-height:1.5;animation:msgIn .18s ease;word-break:break-word;}
+    @keyframes msgIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+    .msg.me{background:var(--green);color:#000;border-bottom-right-radius:3px;align-self:flex-end;font-weight:500;}
+    .msg.stranger{background:var(--bg3);border-bottom-left-radius:3px;align-self:flex-start;}
+    .msg.system{align-self:center;background:transparent;color:var(--muted);font-size:.77rem;padding:3px 0;text-align:center;}
+
+    #typing{padding:0 15px 7px;font-size:.74rem;color:var(--muted);min-height:22px;font-style:italic;}
+
+    .input-area{display:flex;gap:7px;padding:11px 13px;background:var(--bg2);border-top:1px solid var(--border);flex-shrink:0;}
+    #msgInput{flex:1;background:var(--bg3);border:1px solid var(--border);border-radius:11px;padding:11px 15px;color:var(--text);font-family:"DM Sans",sans-serif;font-size:.89rem;outline:none;transition:border-color .2s;}
+    #msgInput:focus{border-color:rgba(0,230,118,.3);}
+    #msgInput::placeholder{color:var(--muted);}
+    .send-btn{background:var(--green);color:#000;border:none;border-radius:11px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;align-self:flex-end;transition:all .2s;}
+    .send-btn:hover{background:#00ff88;transform:scale(1.04);}
+    .send-btn svg{width:17px;height:17px;}
+
+    .waiting-wrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:13px;}
+    .dots{display:flex;gap:5px;}
+    .dots span{width:8px;height:8px;border-radius:50%;background:var(--green);animation:bop 1.2s infinite;}
+    .dots span:nth-child(2){animation-delay:.2s;}
+    .dots span:nth-child(3){animation-delay:.4s;}
+    @keyframes bop{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-8px)}}
+
+    /* ── toast ── */
+    #toast{position:fixed;bottom:76px;left:50%;transform:translateX(-50%) translateY(16px);background:var(--bg2);border:1px solid var(--border);border-radius:11px;padding:9px 18px;font-size:.81rem;color:var(--text);opacity:0;transition:all .3s;pointer-events:none;white-space:nowrap;z-index:200;}
+    #toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+    #toast.green{border-color:rgba(0,230,118,.3);color:var(--green);}
+    #toast.red{border-color:rgba(255,82,82,.3);color:var(--danger);}
+  </style>
+</head>
+<body>
+
+<div id="toast"></div>
+
+<!-- ── LANDING ── -->
+<div class="screen" id="landing">
+  <div>
+    <div class="logo">Naija<span>Chat</span></div>
+    <p class="tagline">Talk to a random Nigerian. No wahala.</p>
+    <div class="online-pill">
+      <div class="dot"></div>
+      <span id="onlineCount">0</span> online now
+    </div>
+    <div class="btn-group">
+      <button class="btn btn-primary" onclick="showAuth('signup')">Create Account</button>
+      <button class="btn btn-secondary" onclick="showAuth('login')">Log In</button>
+    </div>
+    <p class="terms">By continuing you confirm you are 18+. No offensive behaviour tolerated.</p>
+  </div>
+</div>
+
+<!-- ── AUTH ── -->
+<div class="screen hidden" id="authScreen">
+  <div class="auth-card">
+    <button class="back-btn" onclick="showLanding()">← Back</button>
+
+    <!-- signup -->
+    <div id="signupForm">
+      <h2>Join NaijaChat</h2>
+      <p class="sub">Connect with random Nigerians. Adults only.</p>
+      <div class="age-note">🔞 Strictly 18 and above. Your date of birth is used to verify your age.</div>
+
+      <div class="field">
+        <label>Email Address</label>
+        <input type="email" id="signupEmail" placeholder="you@example.com" />
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input type="password" id="signupPassword" placeholder="At least 6 characters" />
+      </div>
+      <div class="field">
+        <label>Date of Birth</label>
+        <input type="date" id="signupDob" />
+      </div>
+      <div class="field">
+        <div class="checkbox-row">
+          <input type="checkbox" id="signupAgreed" />
+          <span>I confirm I am 18 or older and agree to the <a>Terms of Service</a>. I will not send offensive content.</span>
+        </div>
+      </div>
+
+      <div class="error-msg" id="signupError"></div>
+      <button class="btn btn-primary" style="width:100%;margin-top:8px" onclick="doSignup()">Create Account</button>
+      <div class="auth-footer">Already have an account? <a onclick="toggleAuthMode('login')">Log in</a></div>
+    </div>
+
+    <!-- login -->
+    <div id="loginForm" style="display:none">
+      <h2>Welcome Back</h2>
+      <p class="sub">Log in to start chatting.</p>
+
+      <div class="field">
+        <label>Email Address</label>
+        <input type="email" id="loginEmail" placeholder="you@example.com" />
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input type="password" id="loginPassword" placeholder="Your password" />
+      </div>
+
+      <div class="error-msg" id="loginError"></div>
+<button class="btn btn-primary" style="width:100%;margin-top:8px" onclick="doLogin()">Log In</button>
+<div style="text-align:center;margin-top:12px;">
+  <a href="/forgot-password.html" style="color:var(--green);font-size:.82rem;text-decoration:none;">Forgot your password?</a>
+</div>
+      <div class="auth-footer">No account? <a onclick="toggleAuthMode('signup')">Sign up</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── CHAT ── -->
+<div class="screen hidden" id="chatScreen">
+  <div class="chat-header">
+    <div class="chat-header-left">
+      <div class="avatar">🇳🇬</div>
+      <div class="hinfo">
+        <strong id="strangerName">Stranger</strong>
+        <span id="statusText">Looking for someone...</span>
+      </div>
+    </div>
+    <div class="hbtns">
+      <button class="ibtn sound on" id="soundBtn" onclick="toggleSound()">🔔</button>
+      <button class="ibtn warn" onclick="reportStranger()">⚑ Report</button>
+      <button class="ibtn" onclick="nextStranger()">Next →</button>
+      <button class="ibtn danger" onclick="endChat()">Logout</button>
+    </div>
+  </div>
+
+  <div id="messages">
+    <div class="waiting-wrap" id="waitingWrap">
+      <div class="dots"><span></span><span></span><span></span></div>
+      <p style="color:var(--muted);font-size:.84rem">Finding a Nigerian for you...</p>
+    </div>
+  </div>
+
+  <div id="typing"></div>
+
+  <div class="input-area">
+    <input id="msgInput" type="text" placeholder="Type your message..."
+      maxlength="500" autocomplete="off"
+      onkeydown="handleKey(event)" oninput="handleTyping()" />
+    <button class="send-btn" onclick="sendMsg()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+      </svg>
+    </button>
+  </div>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+  // ── Sound ────────────────────────────────────────────────────────────────
+  let soundOn  = true;
+  let audioCtx = null;
+
+  function ctx() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    return audioCtx;
+  }
+
+  function tone(freq, dur, type = "sine", vol = 0.12) {
+    if (!soundOn) return;
+    try {
+      const c = ctx(), o = c.createOscillator(), g = c.createGain();
+      o.connect(g); g.connect(c.destination);
+      o.type = type;
+      o.frequency.setValueAtTime(freq, c.currentTime);
+      g.gain.setValueAtTime(vol, c.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + dur);
+      o.start(); o.stop(c.currentTime + dur);
+    } catch {}
+  }
+
+  const sndReceive = () => tone(880, 0.12);
+  const sndSend    = () => tone(660, 0.08, "sine", 0.08);
+  const sndLeft    = () => tone(330, 0.3, "triangle", 0.1);
+  const sndMatch   = () => { tone(523,.1); setTimeout(()=>tone(659,.15),100); setTimeout(()=>tone(784,.2),200); };
+
+  function toggleSound() {
+    soundOn = !soundOn;
+    const b = document.getElementById("soundBtn");
+    b.textContent = soundOn ? "🔔" : "🔕";
+    b.classList.toggle("on", soundOn);
+  }
+
+  // ── Toast ────────────────────────────────────────────────────────────────
+  let toastT = null;
+  function toast(msg, type = "") {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.className = "show " + type;
+    clearTimeout(toastT);
+    toastT = setTimeout(() => el.className = "", 3000);
+  }
+
+  // ── State ────────────────────────────────────────────────────────────────
+  let socket      = null;
+  let isMatched   = false;
+  let lastMsg     = "";
+  let typingTimer = null;
+
+  // ── On load: set max DOB + auto-login ────────────────────────────────────
+  window.addEventListener("load", () => {
+    const max = new Date();
+    max.setFullYear(max.getFullYear() - 18);
+    document.getElementById("signupDob").max = max.toISOString().split("T")[0];
+
+    const token = localStorage.getItem("nc_token");
+    if (token) startChat(token);
+  });
+
+  // ── Online count ─────────────────────────────────────────────────────────
+  async function fetchOnline() {
+    try {
+      const r = await fetch("/online");
+      const { count } = await r.json();
+      document.getElementById("onlineCount").textContent = count;
+    } catch {}
+  }
+  fetchOnline();
+  setInterval(fetchOnline, 10000);
+
+  // ── Screen helpers ────────────────────────────────────────────────────────
+  function show(id) {
+    document.querySelectorAll(".screen").forEach(s => s.classList.add("hidden"));
+    document.getElementById(id).classList.remove("hidden");
+  }
+  function showLanding() { show("landing"); }
+  function showAuth(mode) { show("authScreen"); toggleAuthMode(mode); }
+  function toggleAuthMode(mode) {
+    document.getElementById("signupForm").style.display = mode === "signup" ? "block" : "none";
+    document.getElementById("loginForm").style.display  = mode === "login"  ? "block" : "none";
+    document.getElementById("signupError").textContent  = "";
+    document.getElementById("loginError").textContent   = "";
+  }
+
+  // ── Signup ────────────────────────────────────────────────────────────────
+  async function doSignup() {
+    const email    = document.getElementById("signupEmail").value.trim();
+    const password = document.getElementById("signupPassword").value;
+    const dob      = document.getElementById("signupDob").value;
+    const agreed   = document.getElementById("signupAgreed").checked;
+    const errEl    = document.getElementById("signupError");
+    errEl.textContent = "";
+
+    // Client-side checks before hitting the server
+    if (!email)     { errEl.textContent = "Enter your email."; return; }
+    if (!password)  { errEl.textContent = "Enter a password."; return; }
+    if (!dob)       { errEl.textContent = "Enter your date of birth."; return; }
+    if (!agreed)    { errEl.textContent = "You must agree to the Terms of Service."; return; }
+
+    try {
+      const r    = await fetch("/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password, dob, agreed })
+      });
+      const data = await r.json();
+
+      if (!data.success) { errEl.textContent = data.message; return; }
+
+      localStorage.setItem("nc_token", data.token);
+      localStorage.setItem("nc_email", data.email);
+      startChat(data.token);
+
+    } catch (e) {
+      errEl.textContent = "Network error. Is the server running?";
+    }
+  }
+
+  // ── Login ─────────────────────────────────────────────────────────────────
+  async function doLogin() {
+    const email    = document.getElementById("loginEmail").value.trim();
+    const password = document.getElementById("loginPassword").value;
+    const errEl    = document.getElementById("loginError");
+    errEl.textContent = "";
+
+    if (!email)    { errEl.textContent = "Enter your email."; return; }
+    if (!password) { errEl.textContent = "Enter your password."; return; }
+
+    try {
+      const r    = await fetch("/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password })
+      });
+      const data = await r.json();
+
+      if (!data.success) { errEl.textContent = data.message; return; }
+
+      localStorage.setItem("nc_token", data.token);
+      localStorage.setItem("nc_email", data.email);
+      startChat(data.token);
+
+    } catch (e) {
+      errEl.textContent = "Network error. Is the server running?";
+    }
+  }
+
+  // ── Start chat session ────────────────────────────────────────────────────
+  function startChat(token) {
+    show("chatScreen");
+    resetUI();
+    connectSocket(token);
+  }
+
+  function resetUI() {
+    isMatched = false;
+    lastMsg   = "";
+    document.getElementById("strangerName").textContent = "Stranger";
+    document.getElementById("messages").innerHTML = `
+      <div class="waiting-wrap" id="waitingWrap">
+        <div class="dots"><span></span><span></span><span></span></div>
+        <p style="color:var(--muted);font-size:.84rem">Finding a Nigerian for you...</p>
+      </div>`;
+    setStatus("Looking for someone...", false);
+    document.getElementById("typing").textContent = "";
+  }
+
+  // ── Socket ────────────────────────────────────────────────────────────────
+  function connectSocket(token) {
+    if (socket) socket.disconnect();
+
+    socket = io({ auth: { token } });
+
+    socket.on("connect_error", (err) => {
+      if (err.message === "Unauthorized") {
+        localStorage.removeItem("nc_token");
+        localStorage.removeItem("nc_email");
+        showLanding();
+        toast("Session expired. Please log in again.", "red");
+      }
+    });
+
+    socket.on("connect",      ()     => socket.emit("findMatch"));
+    socket.on("waiting",      ()     => setStatus("Waiting for someone...", false));
+    socket.on("yourUsername", (name) => { /* stored on server */ });
+
+    socket.on("matched", ({ strangerName }) => {
+      isMatched = true;
+      clearWaiting();
+      document.getElementById("strangerName").textContent = strangerName;
+      setStatus("Connected!", true);
+      sysMsg(`You're now chatting with ${strangerName} 🇳🇬`);
+      sndMatch();
+    });
+
+    socket.on("message", (msg) => {
+      lastMsg = msg;
+      addMsg(msg, "stranger");
+      sndReceive();
+    });
+
+    socket.on("strangerTyping", (t) => {
+      const name = document.getElementById("strangerName").textContent;
+      document.getElementById("typing").textContent = t ? `${name} is typing...` : "";
+    });
+
+    socket.on("strangerLeft", () => {
+      isMatched = false;
+      const name = document.getElementById("strangerName").textContent;
+      setStatus("Stranger left", false);
+      sysMsg(`${name} disconnected. Click Next to find someone new.`);
+      document.getElementById("strangerName").textContent = "Stranger";
+      sndLeft();
+    });
+
+    socket.on("reported",    ()      => toast("✅ Report sent. Thank you.", "green"));
+    socket.on("onlineCount", (count) => { document.getElementById("onlineCount").textContent = count; });
+    socket.on("disconnect",  ()      => setStatus("Disconnected", false));
+  }
+
+  // ── Chat actions ──────────────────────────────────────────────────────────
+  function sendMsg() {
+    const input = document.getElementById("msgInput");
+    const msg   = input.value.trim();
+    if (!msg || !socket || !isMatched) return;
+    socket.emit("message", msg);
+    addMsg(msg, "me");
+    input.value = "";
+    socket.emit("typing", false);
+    clearTimeout(typingTimer);
+    sndSend();
+  }
+
+  function handleKey(e) {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMsg(); }
+  }
+
+  function handleTyping() {
+    if (!socket || !isMatched) return;
+    socket.emit("typing", true);
+    clearTimeout(typingTimer);
+    typingTimer = setTimeout(() => socket.emit("typing", false), 2000);
+  }
+
+  function nextStranger() {
+    if (!socket) return;
+    resetUI();
+    socket.emit("next");
+  }
+
+  function reportStranger() {
+    if (!socket || !isMatched) { toast("No active chat to report.", "red"); return; }
+    if (confirm("Report this stranger for offensive behaviour?")) {
+      socket.emit("reportMessage", lastMsg || "(no message)");
+    }
+  }
+
+  function endChat() {
+    if (socket) { socket.disconnect(); socket = null; }
+    localStorage.removeItem("nc_token");
+    localStorage.removeItem("nc_email");
+    showLanding();
+  }
+
+  // ── UI helpers ────────────────────────────────────────────────────────────
+  function setStatus(text, on) {
+    const el = document.getElementById("statusText");
+    el.textContent = text;
+    el.className   = on ? "on" : "";
+  }
+
+  function clearWaiting() {
+    const w = document.getElementById("waitingWrap");
+    if (w) w.remove();
+  }
+
+  function addMsg(text, type) {
+    clearWaiting();
+    const msgs = document.getElementById("messages");
+    const d    = document.createElement("div");
+    d.className   = `msg ${type}`;
+    d.textContent = text;
+    msgs.appendChild(d);
+    msgs.scrollTop = msgs.scrollHeight;
+  }
+
+  function sysMsg(text) { addMsg(text, "system"); }
+</script>
+</body>
+</html>
